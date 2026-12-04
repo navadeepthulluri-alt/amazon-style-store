@@ -180,12 +180,16 @@ function App() {
         if (supaOrders && supaOrders.length > 0) {
           setOrders(supaOrders.map((o) => ({
             id: o.id,
-            date: o.date,
+            date: o.date || (o.created_at ? new Date(o.created_at).toLocaleDateString('en-IN') : 'Recent'),
             items: o.items || [],
-            total: Number(o.total) || 0,
-            shippingAddress: o.shipping_address || {},
+            total: Number(o.total_amount ?? o.total) || 0,
+            shippingAddress: o.shipping_address || {
+              fullName: o.customer_name || '',
+              street: o.address || '',
+              pincode: o.pincode || ''
+            },
             paymentMethod: o.payment_method || 'UPI',
-            status: o.status || 'Confirmed'
+            status: o.status || 'Order Confirmed'
           })));
         }
         const { data: supaWish } = await supabaseClient.from('wishlist').select('*');
@@ -273,22 +277,30 @@ function App() {
     setCart([]);
     setCheckoutStep(1);
     setActiveModal('orders');
-    triggerToast(supabaseClient ? 'Order saved to Supabase & placed!' : 'Order placed successfully!');
 
     if (supabaseClient) {
       try {
-        await supabaseClient.from('orders').insert({
+        const { error } = await supabaseClient.from('orders').insert({
           id: newOrder.id,
-          user_email: authForm.email || `${userName.toLowerCase().replace(/\s+/g, '')}@amazon-in.demo`,
-          date: newOrder.date,
+          customer_name: shippingAddress.fullName,
+          pincode: shippingAddress.pincode,
+          address: `${shippingAddress.street}, ${shippingAddress.city}`,
+          payment_method: paymentMethod,
           items: newOrder.items,
-          total: String(newOrder.total),
-          shipping_address: newOrder.shippingAddress,
-          status: newOrder.status
+          total_amount: newOrder.total
         });
+        if (error) {
+          console.error('Supabase insert error:', error.message);
+          triggerToast(`Order saved locally (${error.message})`, 'info');
+        } else {
+          triggerToast('Order saved to Supabase & placed!');
+        }
       } catch (err) {
         console.warn('Supabase order insert failed:', err.message);
+        triggerToast('Order placed locally');
       }
+    } else {
+      triggerToast('Order placed successfully!');
     }
   };
 
