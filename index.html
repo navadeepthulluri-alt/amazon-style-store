@@ -1,185 +1,143 @@
-<script>
-    const SUPABASE_URL = 'https://mkcmkqeuvcwpdmosevma.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_sbcfcTA_qs-eJ79rPfmAAQ_rMVrGDid';
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amazon.in Clone — Powered by Supabase</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+    body { background: #eaeded; color: #0f1111; }
 
-    const SAMPLE_PRODUCTS = [
-      { title: "Samsung Galaxy A17 5G (8GB RAM, 128GB)", price: 18999, category: "Mobiles", rating: 4.5, image: "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=400" },
-      { title: "boAt Airdopes 311 PRO Wireless Earbuds", price: 1199, category: "Electronics", rating: 4.4, image: "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=400" },
-      { title: "HP Pavilion 15 Ryzen 5 Gaming Laptop", price: 54990, category: "Electronics", rating: 4.6, image: "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=400" },
-      { title: "Men's Cotton Oversized Graphic T-Shirt", price: 699, category: "Fashion", rating: 4.3, image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400" },
-      { title: "Prestige Electric Kettle 1.5 Litre", price: 849, category: "Home & Kitchen", rating: 4.5, image: "https://images.unsplash.com/photo-1594212699903-ec8a3eca50f5?w=400" },
-      { title: "Introduction to Algorithms (CLRS)", price: 1450, category: "Books", rating: 4.8, image: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=400" }
-    ];
+    /* Navbar */
+    header { background: #131921; color: white; padding: 10px 20px; display: flex; align-items: center; gap: 15px; position: sticky; top: 0; z-index: 100; }
+    .logo { font-size: 24px; font-weight: bold; color: #fff; cursor: pointer; display: flex; align-items: baseline; }
+    .logo span { color: #febd69; font-size: 14px; margin-left: 2px; }
+    .search-bar { flex: 1; display: flex; }
+    .search-bar input { width: 100%; padding: 10px; border: none; border-radius: 4px 0 0 4px; font-size: 15px; outline: none; }
+    .search-bar button { background: #febd69; border: none; padding: 0 16px; border-radius: 0 4px 4px 0; cursor: pointer; font-weight: bold; font-size: 16px; }
+    .nav-btn { background: transparent; border: 1px solid transparent; color: white; padding: 8px 12px; cursor: pointer; border-radius: 3px; font-size: 14px; font-weight: 600; }
+    .nav-btn:hover { border-color: white; }
+    .cart-badge { background: #f08804; color: #111; padding: 2px 7px; border-radius: 10px; font-weight: bold; margin-left: 4px; }
 
-    let sb = null;
-    let allProducts = SAMPLE_PRODUCTS;
-    let cart = JSON.parse(localStorage.getItem('amz_cart') || '[]');
-    let activeCategory = 'All';
+    /* Subnav */
+    .subnav { background: #232f3e; color: white; padding: 8px 20px; display: flex; gap: 15px; overflow-x: auto; font-size: 14px; align-items: center; }
+    .subnav button { background: none; border: none; color: white; cursor: pointer; padding: 4px 8px; border-radius: 3px; white-space: nowrap; }
+    .subnav button:hover, .subnav button.active { background: #37475a; color: #febd69; }
+    .db-status { margin-left: auto; font-size: 12px; background: #1d4ed8; padding: 4px 10px; border-radius: 12px; white-space: nowrap; }
 
-    async function initStore() {
-      updateCartBadge();
-      renderProducts(); // Show products immediately
+    /* Hero Banner */
+    .hero { background: linear-gradient(to bottom, #232f3e, #eaeded); color: white; padding: 30px 20px 10px; text-align: center; }
+    .hero h1 { font-size: 26px; margin-bottom: 6px; }
+    .hero p { color: #ddd; font-size: 14px; }
 
-      const statusEl = document.getElementById('dbStatus');
-      try {
-        if (!window.supabase) {
-          throw new Error('Supabase SDK not loaded');
-        }
-        sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    /* Product Grid */
+    .container { max-width: 1300px; margin: 15px auto; padding: 0 15px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; }
+    .card { background: white; padding: 18px; border-radius: 6px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 1px 4px rgba(0,0,0,0.08); transition: transform 0.15s; }
+    .card:hover { transform: translateY(-2px); }
+    .card img { width: 100%; height: 180px; object-fit: contain; margin-bottom: 12px; }
+    .category-tag { font-size: 11px; color: #565959; text-transform: uppercase; letter-spacing: 0.5px; }
+    .card h3 { font-size: 16px; margin: 6px 0; line-height: 1.3; }
+    .rating { color: #ffa41c; font-size: 14px; margin-bottom: 6px; }
+    .price { font-size: 22px; font-weight: bold; margin-bottom: 12px; }
+    .price span { font-size: 13px; font-weight: normal; vertical-align: top; }
+    .btn-primary { background: #ffd814; border: 1px solid #fcd200; padding: 9px; border-radius: 20px; cursor: pointer; font-weight: 600; width: 100%; }
+    .btn-primary:hover { background: #f7ca00; }
+    .btn-buy { background: #ffa41c; border: 1px solid #ff8f00; padding: 9px; border-radius: 20px; cursor: pointer; font-weight: 600; width: 100%; margin-top: 8px; }
 
-        const { data, error } = await sb.from('products').select('*').order('id', { ascending: true });
-        if (error) throw error;
+    /* Modal / Drawer */
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; justify-content: center; align-items: center; padding: 15px; }
+    .modal.open { display: flex; }
+    .modal-box { background: white; width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto; border-radius: 8px; padding: 24px; position: relative; }
+    .close-btn { position: absolute; top: 14px; right: 16px; font-size: 22px; cursor: pointer; border: none; background: none; }
+    .cart-item { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding: 10px 0; gap: 10px; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 9px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
+    .order-card { border: 1px solid #ddd; border-radius: 6px; padding: 12px; margin-bottom: 10px; background: #fafafa; font-size: 13px; }
+  </style>
+</head>
+<body>
 
-        if (data && data.length > 0) {
-          allProducts = data;
-          statusEl.textContent = `✅ Connected (${data.length} Products)`;
-          statusEl.style.background = '#15803d';
-          renderProducts();
-        } else {
-          statusEl.textContent = '✅ Connected (Empty Table — Demo Items)';
-          statusEl.style.background = '#0369a1';
-        }
-      } catch (err) {
-        console.error('Supabase init error:', err);
-        statusEl.textContent = '⚠️ Offline / Check Key';
-        statusEl.style.background = '#b91c1c';
-      }
-    }
+  <!-- Header -->
+  <header>
+    <div class="logo" onclick="filterCategory('All')">amazon<span>.in</span></div>
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Search Amazon.in products..." oninput="renderProducts()" />
+      <button onclick="renderProducts()">🔍</button>
+    </div>
+    <button class="nav-btn" onclick="openOrdersModal()">📦 Orders</button>
+    <button class="nav-btn" onclick="openCartModal()">🛒 Cart <span class="cart-badge" id="cartCount">0</span></button>
+  </header>
 
-    function renderProducts() {
-      const grid = document.getElementById('productGrid');
-      const query = document.getElementById('searchInput').value.toLowerCase();
+  <!-- Sub-Navigation -->
+  <div class="subnav" id="categoryBar">
+    <button class="active" onclick="filterCategory('All', this)">All</button>
+    <button onclick="filterCategory('Electronics', this)">Electronics</button>
+    <button onclick="filterCategory('Mobiles', this)">Mobiles</button>
+    <button onclick="filterCategory('Fashion', this)">Fashion</button>
+    <button onclick="filterCategory('Home & Kitchen', this)">Home & Kitchen</button>
+    <button onclick="filterCategory('Books', this)">Books</button>
+    <span class="db-status" id="dbStatus">Connecting to Supabase...</span>
+  </div>
 
-      const filtered = allProducts.filter(p => {
-        const matchesCat = activeCategory === 'All' || (p.category && p.category.toLowerCase() === activeCategory.toLowerCase());
-        const matchesSearch = p.title.toLowerCase().includes(query);
-        return matchesCat && matchesSearch;
-      });
+  <!-- Hero -->
+  <div class="hero">
+    <h1>Great Indian Storefront</h1>
+    <p>Live connected to Supabase PostgreSQL & hosted on GitHub Pages</p>
+  </div>
 
-      if (filtered.length === 0) {
-        grid.innerHTML = `<p style="grid-column: 1/-1; text-align:center; padding:40px;">No products match your search.</p>`;
-        return;
-      }
+  <!-- Product Grid -->
+  <div class="container">
+    <div class="grid" id="productGrid"></div>
+  </div>
 
-      grid.innerHTML = filtered.map(p => `
-        <div class="card">
-          <div>
-            <img src="${p.image || 'https://via.placeholder.com/250?text=Product'}" alt="${p.title}" />
-            <div class="category-tag">${p.category || 'General'}</div>
-            <h3>${p.title}</h3>
-            <div class="rating">★★★★☆ (${p.rating || 4.5})</div>
-          </div>
-          <div>
-            <div class="price"><span>₹</span>${Number(p.price).toLocaleString('en-IN')}</div>
-            <button class="btn-primary" onclick='addToCart(${JSON.stringify(p).replace(/'/g, "&#39;")})'>Add to Cart</button>
-          </div>
+  <!-- Cart & Checkout Modal -->
+  <div class="modal" id="cartModal">
+    <div class="modal-box">
+      <button class="close-btn" onclick="closeModals()">✕</button>
+      <h2>🛒 Shopping Cart & Checkout</h2>
+      <div id="cartItemsContainer" style="margin: 15px 0;"></div>
+      <h3 id="cartTotal" style="margin-bottom: 15px;">Total: ₹0</h3>
+
+      <form id="checkoutForm" onsubmit="placeOrder(event)">
+        <h4 style="margin-bottom: 10px; border-top: 1px solid #ddd; padding-top: 12px;">Delivery & Payment</h4>
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="custName" required placeholder="e.g. Navadeep Thulluri" />
         </div>
-      `).join('');
-    }
+        <div class="form-group">
+          <label>Delivery Pincode (6 digits)</label>
+          <input type="text" id="custPincode" required pattern="[0-9]{6}" maxlength="6" placeholder="e.g. 600001" />
+        </div>
+        <div class="form-group">
+          <label>Full Address</label>
+          <textarea id="custAddress" rows="2" required placeholder="House No, Street, Area, City, State"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Payment Method</label>
+          <select id="paymentMethod">
+            <option value="UPI (GPay / PhonePe / Paytm)">UPI (GPay / PhonePe / Paytm)</option>
+            <option value="Cash on Delivery (COD)">Cash on Delivery (COD)</option>
+            <option value="Credit / Debit Card">Credit / Debit Card</option>
+          </select>
+        </div>
+        <button type="submit" class="btn-buy" id="placeOrderBtn">Place Order on Supabase</button>
+      </form>
+    </div>
+  </div>
 
-    function filterCategory(cat, btn) {
-      activeCategory = cat;
-      if (btn) {
-        document.querySelectorAll('.subnav button').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-      }
-      renderProducts();
-    }
+  <!-- Orders History Modal -->
+  <div class="modal" id="ordersModal">
+    <div class="modal-box">
+      <button class="close-btn" onclick="closeModals()">✕</button>
+      <h2>📦 Your Supabase Orders</h2>
+      <div id="ordersList" style="margin-top: 15px;">Loading orders...</div>
+    </div>
+  </div>
 
-    function addToCart(product) {
-      const existing = cart.find(item => item.title === product.title);
-      if (existing) {
-        existing.qty += 1;
-      } else {
-        cart.push({ title: product.title, price: Number(product.price), qty: 1 });
-      }
-      saveCart();
-    }
-
-    function removeFromCart(index) {
-      cart.splice(index, 1);
-      saveCart();
-      renderCartModal();
-    }
-
-    function saveCart() {
-      localStorage.setItem('amz_cart', JSON.stringify(cart));
-      updateCartBadge();
-    }
-
-    function updateCartBadge() {
-      const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
-      document.getElementById('cartCount').textContent = totalItems;
-    }
-
-    function openCartModal() {
-      renderCartModal();
-      document.getElementById('cartModal').classList.add('open');
-    }
-
-    function renderCartModal() {
-      const container = document.getElementById('cartItemsContainer');
-      const totalEl = document.getElementById('cartTotal');
-
-      if (cart.length === 0) {
-        container.innerHTML = '<p>Your cart is empty.</p>';
-        totalEl.textContent = 'Total: ₹0';
-        return;
-      }
-
-      let total = 0;
-      container.innerHTML = cart.map((item, i) => {
-        total += item.price * item.qty;
-        return `
-          <div class="cart-item">
-            <div>
-              <strong>${item.title}</strong><br/>
-              <small>₹${item.price.toLocaleString('en-IN')} × ${item.qty}</small>
-            </div>
-            <button onclick="removeFromCart(${i})" style="color:red; border:none; background:none; cursor:pointer;">Remove</button>
-          </div>
-        `;
-      }).join('');
-
-      totalEl.textContent = `Total: ₹${total.toLocaleString('en-IN')}`;
-    }
-
-    async function placeOrder(e) {
-      e.preventDefault();
-      if (!sb) return alert('Supabase client is not connected.');
-      if (cart.length === 0) return alert('Add items to your cart first!');
-
-      const btn = document.getElementById('placeOrderBtn');
-      btn.disabled = true;
-      btn.textContent = 'Saving Order to Supabase...';
-
-      const totalAmount = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-      const orderPayload = {
-        customer_name: document.getElementById('custName').value.trim(),
-        pincode: document.getElementById('custPincode').value.trim(),
-        address: document.getElementById('custAddress').value.trim(),
-        payment_method: document.getElementById('paymentMethod').value,
-        items: cart,
-        total_amount: totalAmount
-      };
-
-      const { error } = await sb.from('orders').insert([orderPayload]);
-
-      btn.disabled = false;
-      btn.textContent = 'Place Order on Supabase';
-
-      if (error) {
-        alert('Error placing order: ' + error.message);
-      } else {
-        alert('✅ Order placed and saved to Supabase!');
-        cart = [];
-        saveCart();
-        document.getElementById('checkoutForm').reset();
-        closeModals();
-      }
-    }
-
-    async function openOrdersModal() {
-      document.getElementById('ordersModal').classList.add('open');
-      const listEl = document.getElementById('ordersList');
-      if (!sb) {
+  <!-- Supabase SDK + External app.js -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js"></script>
+</body>
+</html>
